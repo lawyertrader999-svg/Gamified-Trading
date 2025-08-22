@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Trading Game Dashboard — v4.3.7 (Full · TZ Fix · Minimal Calendar)</title>
+  <style>
+    :root{--bg:#0f1115;--panel:#171a21;--card:#141821;--border:#222839;--text:#e9edf5;--muted:#8b93a7;
+      --chip:#1f2430;--accent:#6aa3ff;--good:#77f2b1;--warn:#ffd166;--bad:#ff6b6b;--shadow:0 10px 30px rgba(0,0,0,.35);
+      --radius:14px}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,'TH Sarabun New',sans-serif}
+    .app{max-width:1240px;margin:24px auto;padding:0 16px 64px}
+    header{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+    .title{display:flex;gap:12px;align-items:center}
+    .tag{background:var(--chip);border:1px solid var(--border);color:#cfe0ff;padding:6px 10px;border-radius:999px;font-size:12px}
+    h1{margin:0;font-size:20px}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    button{background:var(--accent);color:#061120;border:0;padding:10px 14px;border-radius:12px;font-weight:600;cursor:pointer;box-shadow:0 6px 16px rgba(38,132,255,.25)}
+    button.ghost{background:#202a3b;color:#cfe0ff;border:1px solid var(--border);box-shadow:none}
+    button.warn{background:var(--warn);color:#332500}
+    button.danger{background:var(--bad);color:#270000}
+    input,select{background:#0e1421;border:1px solid var(--border);color:#fff;padding:10px 12px;border-radius:12px;outline:none;min-width:0}
+    .grid{display:grid;grid-template-columns:1.06fr .94fr;gap:16px}
+    @media(max-width:1000px){.grid{grid-template-columns:1fr}}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,.015),rgba(0,0,0,0)),var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+    .card h2{margin:0 0 10px 0;font-size:16px}
+    .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .col{display:flex;flex-direction:column;gap:16px}
+    .split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    @media(max-width:680px){.split{grid-template-columns:1fr}}
+    .exp-bar{position:relative;background:#0c0f16;border:1px solid var(--border);border-radius:10px;height:14px;overflow:hidden;flex:1}
+    .exp-fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--accent),#8ec5ff);width:0%}
+    .stat{background:var(--chip);border:1px solid var(--border);padding:6px 10px;border-radius:999px;font-size:12px;color:#cad2e2}
+    .badge{background:var(--chip);border:1px solid var(--border);padding:6px 10px;border-radius:10px}
+    .divider{height:1px;background:var(--border);margin:8px 0 12px}
+    .pill{display:inline-flex;align-items:center;gap:6px;background:#0e1320;border:1px solid var(--border);padding:5px 8px;border-radius:999px;font-size:12px;color:#cde3f6}
+    table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+    th,td{padding:10px 12px;border-bottom:1px solid var(--border);font-size:13px}
+    th{text-align:left;color:#c7d2e7;background:#101521}
+    tr:last-child td{border-bottom:0}
+    .right{text-align:right}
+    .badge-list{display:flex;gap:10px;flex-wrap:wrap}
+    .bchip{background:#0e1320;border:1px solid var(--border);padding:8px 12px;border-radius:999px;font-size:12px;color:#cde3f6}
+
+    /* Energy bar */
+    .energy{display:flex;align-items:center;gap:10px}
+    .energy-bar{position:relative;background:#0c0f16;border:1px solid var(--border);border-radius:10px;height:14px;flex:1;overflow:hidden}
+    .energy-fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#ffd166,#9cff8f)}
+
+    /* Road */
+    .road{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    @media(max-width:900px){.road{grid-template-columns:1fr}}
+    .box{background:#141821;border:1px solid var(--border);border-radius:12px;padding:12px}
+    .box h3{margin:0 0 6px 0;font-size:14px}
+
+    /* Calendar Grid (Minimal) */
+    .cal{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+    .cal-title{font-size:14px;color:#cde3f6}
+    .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+    .cal-head{font-size:11px;color:#9aa6bd;text-align:center;margin-bottom:6px}
+    .cal-cell{background:#0e1320;border:1px solid var(--border);border-radius:10px;height:72px;position:relative;padding:6px}
+    .cal-cell .d{position:absolute;top:6px;right:8px;font-size:12px;color:#cde3f6}
+    .dots{position:absolute;left:6px;bottom:6px;display:flex;gap:6px;align-items:center}
+    .dot{width:8px;height:8px;border-radius:999px}
+    .dot.med{background:#77f2b1}
+    .dot.ex{background:#6aa3ff}
+    .dot.rest{background:#ffd166}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title">
+        <span class="tag">🎮 Trading Game — v4.3.7</span>
+        <h1>Gamified Trading Dashboard</h1>
+      </div>
+      <div class="controls">
+        <select id="profileSelect"></select>
+        <button class="ghost" id="addProfileBtn">New Profile</button>
+        <button class="ghost" id="delProfileBtn">Delete</button>
+        <button class="ghost" id="exportBtn">Export</button>
+        <button class="ghost" id="importBtn">Import</button>
+        <input type="file" id="fileInput" accept="application/json" style="display:none">
+        <button class="danger" id="hardResetBtn">Hard Reset</button>
+        <button class="ghost" id="clearStorageBtn">Clear Storage</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT -->
+      <div class="col">
+        <!-- LEVEL -->
+        <div class="card">
+          <h2>สถานะตัวละคร</h2>
+          <div class="row">
+            <span class="badge">Level <b id="level">1</b></span>
+            <span class="badge">EXP <b id="expVal">0</b>/<b id="expCap">50</b></span>
+            <span class="badge">Coins <b id="coins">0</b></span>
+            <div class="exp-bar" style="min-width:220px"><div id="expFill" class="exp-fill"></div></div>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <span class="stat">Total R: <b id="totalR">0</b></span>
+            <span class="stat">Trades: <b id="tradeCount">0</b></span>
+            <span class="stat">Win Rate: <b id="winRate">0%</b></span>
+            <span class="stat">Streak: <b id="streak">0</b> วัน</span>
+            <span class="stat">Discipline x<b id="mult">1</b></span>
+          </div>
+        </div>
+
+        <!-- ROADMAP -->
+        <div class="card">
+          <h2>Roadmap to Level 100</h2>
+          <div class="road">
+            <div class="box">
+              <h3>ช่วงปัจจุบัน: <span id="bandTitle">—</span> <span class="pill" id="bandRange"></span></h3>
+              <div class="pill">โฟกัส: <span id="bandFocus">—</span></div>
+              <div class="divider"></div>
+              <div class="pill">Targets แนะนำ</div>
+              <ul id="bandTargets" style="margin:8px 0 0 16px"></ul>
+            </div>
+            <div class="box">
+              <h3>Boss ช่วงนี้: <span id="bossLabel">—</span></h3>
+              <div id="bossDesc" style="margin-bottom:6px"></div>
+              <div class="row">
+                <button id="markBoss" class="ghost">☐ Mark Boss Cleared</button>
+                <button id="unmarkBoss" class="ghost">Unmark</button>
+                <span class="pill">* Boss ตาม R จะติ๊กอัตโนมัติ</span>
+              </div>
+              <div class="divider"></div>
+              <div class="pill">Reward: <span id="bossReward">—</span></div>
+              <div class="pill">Milestone ถัดไป: <b id="nextMilestone">—</b></div>
+              <div class="pill">Goal: Level 100 — Legendary Trader</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DAILY -->
+        <div class="card">
+          <h2>ภารกิจรายวัน (Daily Quests)</h2>
+          <div id="dailyList"></div>
+          <div class="divider"></div>
+          <div class="row">
+            <button id="resetDaily" class="warn">Reset วันนี้</button>
+            <span class="pill">Exercise: ออกติดกันสูงสุด 3 วัน → พัก 1 วัน</span>
+          </div>
+        </div>
+
+        <!-- WEEKLY -->
+        <div class="card">
+          <h2>ภารกิจรายสัปดาห์ (Weekly Missions)</h2>
+          <div class="row">
+            <span class="pill">System Adherence สัปดาห์นี้: <b id="sysPct">0%</b></span>
+            <span class="pill">Yes: <b id="sysYes">0</b></span>
+            <span class="pill">Total: <b id="sysTotal">0</b></span>
+          </div>
+          <div id="weeklyList"></div>
+          <div class="divider"></div>
+          <div class="row">
+            <button id="resetWeekly" class="warn">Reset สัปดาห์</button>
+            <span class="pill">≥80% จะติ๊กอัตโนมัติ</span>
+          </div>
+        </div>
+
+        <!-- BADGES -->
+        <div class="card">
+          <h2>เหรียญตรา (Badges)</h2>
+          <div id="badges" class="badge-list"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT -->
+      <div class="col">
+        <!-- ENERGY -->
+        <div class="card">
+          <h2>Energy & Recovery</h2>
+          <div class="energy">
+            <span class="pill">Energy: <b id="energyVal">60</b>/100</span>
+            <div class="energy-bar"><div id="energyFill" class="energy-fill" style="width:60%"></div></div>
+            <span class="pill" id="energyHint">ปกติ</span>
+          </div>
+          <div class="split" style="margin-top:10px">
+            <div class="box">
+              <h3>Sleep</h3>
+              <div class="row"><label class="pill">ชั่วโมงที่นอนเมื่อคืน</label><input id="sleepHours" type="number" step="0.5" min="0" max="12"></div>
+              <div class="row"><button id="saveSleep" class="ghost">บันทึกการนอน</button><button id="resetEnergyToday" class="ghost">Reset Today (Energy)</button></div>
+            </div>
+            <div class="box">
+              <h3>หมายเหตุพลังงาน</h3>
+              <div class="pill">ต่ำ &lt;30 → EXP x0.5</div>
+              <div class="pill">สูง ≥70 → EXP x1.2</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- HEALTH ACHIEVEMENTS -->
+        <div class="card">
+          <h2>Health Achievements & Rest Planner</h2>
+          <div class="row">
+            <span class="pill">Meditation Streak: <b id="medStreak">0</b> วัน</span>
+            <span class="pill">Meditation เดือนนี้: <b id="medMonth">0</b></span>
+            <span class="pill">Exercise เดือนนี้: <b id="exMonth">0</b></span>
+          </div>
+          <div class="divider"></div>
+          <div class="row">
+            <span class="pill">กติกา: Exercise 3 วันติด → พัก 1 วัน</span>
+            <span class="pill" id="restAdvice">คำแนะนำพัก: —</span>
+          </div>
+        </div>
+
+        <!-- CALENDAR -->
+        <div class="card">
+          <div class="cal">
+            <div class="cal-title" id="calTitle">Health Calendar</div>
+            <div class="hint">• เขียว=Meditation • ฟ้า=Exercise • เหลือง=Rest</div>
+          </div>
+          <div class="cal-head">จ • อ • พ • พฤ • ศ • ส • อา</div>
+          <div id="calGrid" class="cal-grid"></div>
+        </div>
+
+        <!-- LOGGER -->
+        <div class="card">
+          <h2>บันทึกดีล (Trade Logger)</h2>
+          <div class="split">
+            <div class="row"><label class="pill">ผลลัพธ์ (R)</label><input id="rInput" type="number" step="0.01" placeholder="เช่น 1.5 หรือ -0.8"></div>
+            <div class="row"><label class="pill">ตามแผน?</label><select id="followPlan"><option value="yes">Yes</option><option value="no">No</option></select></div>
+            <div class="row"><label class="pill">Journal แล้ว?</label><select id="journaled"><option value="yes">Yes</option><option value="no">No</option></select></div>
+            <div class="row"><label class="pill">หมายเหตุ</label><input id="noteInput" type="text"></div>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <button id="addTradeBtn">บันทึกดีล</button>
+            <span class="pill">กำไร +2×R EXP, ขาดทุน -|R| EXP (คูณ Multiplier/DoubleXP/Energy)</span>
+          </div>
+          <div class="divider"></div>
+          <table>
+            <thead><tr><th>#</th><th>วันที่</th><th class="right">R</th><th>ตามแผน</th><th>Journal</th><th class="right">EXP</th><th>หมายเหตุ</th></tr></thead>
+            <tbody id="tradeTable"></tbody>
+          </table>
+          <div class="row"><button id="clearTrades" class="ghost">ลบดีลทั้งหมด (เฉพาะตาราง)</button></div>
+        </div>
+
+        <!-- GRAPHS -->
+        <div class="card">
+          <h2>กราฟผลงาน</h2>
+          <div class="row"><span class="pill">ช่วง: 30 วันล่าสุด</span></div>
+          <div class="row" style="gap:12px;flex-direction:column">
+            <canvas id="barDaily" style="width:100%;height:220px;background:#0e1320;border:1px solid var(--border);border-radius:12px"></canvas>
+            <canvas id="lineEquity" style="width:100%;height:220px;background:#0e1320;border:1px solid var(--border);border-radius:12px"></canvas>
+          </div>
+        </div>
+
+        <!-- REAL MONEY -->
+        <div class="card">
+          <h2>Real Money Mission — ถอนกำไรเข้าตัวจริง</h2>
+          <div class="split">
+            <div class="box">
+              <h3>ตั้งเป้าการถอนรายเดือน</h3>
+              <div class="row"><label class="pill">เป้ากำไรเดือนนี้ (บาท)</label><input id="targetTHB" type="number" step="100"></div>
+              <div class="row"><label class="pill">สัดส่วนถอน (%)</label><input id="withdrawPct" type="number" value="30" step="1"></div>
+              <div class="row"><label class="pill">ยอดที่ถอนจริง (บาท)</label><input id="withdrawTHB" type="number" step="100"></div>
+              <div class="row"><button id="confirmWithdraw">ยืนยันการถอน</button><span class="pill">สำเร็จ: +5 Coins & Badge: Pay Yourself (โบนัส EXP ถ้า Energy เฉลี่ยเดือน ≥70)</span></div>
+            </div>
+            <div class="box">
+              <h3>ประวัติการถอน</h3>
+              <div id="withdrawList"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SHOP -->
+        <div class="card">
+          <h2>ร้านค้า & คลังไอเท็ม</h2>
+          <div class="row">
+            <span class="pill">Coins: <b id="coinVal">0</b></span>
+            <span class="pill">Double XP: <b id="doubleStatus">OFF</b></span>
+            <span class="pill">Shield: <b id="shieldStatus">OFF</b></span>
+          </div>
+          <div class="split" style="margin-top:10px">
+            <div class="box"><h3>Skip Day (3)</h3><div class="row"><button class="ghost" data-buy="skip">ซื้อ</button><button data-use="skip">ใช้</button><span class="pill">x <b id="qty-skip">0</b></span></div></div>
+            <div class="box"><h3>Double XP (5)</h3><div class="row"><button class="ghost" data-buy="double">ซื้อ</button><button data-use="double">ใช้</button><span class="pill">x <b id="qty-double">0</b></span></div></div>
+            <div class="box"><h3>Shield Loss (4)</h3><div class="row"><button class="ghost" data-buy="shield">ซื้อ</button><button data-use="shield">ใช้</button><span class="pill">x <b id="qty-shield">0</b></span></div></div>
+            <div class="box"><h3>Weekly Reroll (2)</h3><div class="row"><button class="ghost" data-buy="reroll">ซื้อ</button><button data-use="reroll">ใช้</button><span class="pill">x <b id="qty-reroll">0</b></span></div></div>
+          </div>
+        </div>
+
+        <!-- CONFIG -->
+        <div class="card">
+          <h2>การตั้งค่าเกม</h2>
+          <div class="split">
+            <div>
+              <div class="row"><label class="pill">EXP ต่อ Level</label><input id="expPerLevel" type="number" value="50" min="10" step="10"></div>
+              <div class="row"><label class="pill">EXP: Pre-trade</label><input id="xpPre" type="number" value="5"></div>
+              <div class="row"><label class="pill">EXP: ตั้ง SL/TP</label><input id="xpSLTP" type="number" value="5"></div>
+              <div class="row"><label class="pill">EXP: Journal</label><input id="xpJournal" type="number" value="10"></div>
+            </div>
+            <div>
+              <div class="row"><label class="pill">Multiplier เมื่อทำ Daily ครบ</label><input id="disciplineMult" type="number" value="2" step="0.1"></div>
+              <div class="row"><label class="pill">ชื่อผู้เล่น</label><input id="playerName" type="text" placeholder="เช่น Nat"></div>
+              <div class="row"><button id="saveConfig" class="ghost">บันทึกการตั้งค่า</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pill" style="margin-top:12px">ข้อมูลเก็บในเบราว์เซอร์ (localStorage) • v4.3.7</div>
+  </div>
+
+  <script>
+    /********** Bangkok timezone helpers **********/
+    function ymdInBangkok(dateObj){
+      const utcMs = dateObj.getTime() + dateObj.getTimezoneOffset()*60000;
+      const bkkMs = utcMs + 7*60*60*1000;
+      const d = new Date(bkkMs);
+      const y = d.getUTCFullYear();
+      const m = String(d.getUTCMonth()+1).padStart(2,'0');
+      const day = String(d.getUTCDate()).padStart(2,'0');
+      return `${y}-${m}-${day}`;
+    }
+    function todayStr(){ return ymdInBangkok(new Date()); }
+    function parseYMD(s){ const [y,m,d]=s.split('-').map(Number); return new Date(Date.UTC(y, m-1, d)); }
+    function addDaysUTC(dUTC, days){ return new Date(dUTC.getTime() + days*86400000); }
+    function formatYMDUTC(dUTC){
+      const y=dUTC.getUTCFullYear(); const m=String(dUTC.getUTCMonth()+1).padStart(2,'0'); const d=String(dUTC.getUTCDate()).padStart(2,'0');
+      return `${y}-${m}-${d}`;
+    }
+
+    /********** Roadmap **********/
+    const BANDS = [
+      {range:[1,10], title:'Foundation & Discipline', focus:'วินัยรายวัน: Pre-Plan, SL/TP, Journal', targets:['ทำ Daily ≥70%','Journal 7 วันติด','เทรด ≥20 ดีล','DD รายสัปดาห์ ≥ -5R'], bossLevel:10, boss:'+5R ใน 20 ดีล และไม่เกิน 2 ดีล/วัน 5 วันติด', reward:'Badge: Disciplined Trader • ปลดล็อก Skip Day', dailyText:['Pre-Plan: เช็ค Bias/Scenario','SL/TP: วาง RR ≥1:2','Journal: บันทึกหลังปิดดีล']},
+      {range:[11,20], title:'Risk & Reward Mastery', focus:'คุมความเสี่ยง ≤2%/ดีล • RR เฉลี่ย ≥1:2', targets:['Max daily loss ≤ -2R','ไม่มี Revenge Trade','RR เฉลี่ย ≥1:2'], bossLevel:20, boss:'+10R ภายใน 30 วัน และ Max DD ≤ -6R', reward:'ปลดล็อก Double XP (24ชม.)', dailyText:['Pre-Plan: ระบุ RR เป้าหมาย','SL/TP: เคารพ Stop 100%','Journal: สรุปข้อผิดพลาด/เรียนรู้']},
+      {range:[21,30], title:'Trend Rider', focus:'เทรดตามเทรนด์เท่านั้น • Scaling In/Out', targets:['10 ดีล Uptrend ชัดเจน','ภาพก่อน/หลัง 10 เคส'], bossLevel:30, boss:'แผนล่วงหน้าที่ได้ ≥ +3R 1 ครั้ง พร้อม Journal ครบ', reward:'Badge: Trend Rider • ปลดล็อค Weekly Reroll', dailyText:['Pre-Plan: เช็ค Trend/HTF','SL/TP: ตามโครงสร้างเทรนด์','Journal: รูป Before/After 1 ภาพ']},
+      {range:[31,40], title:'Consistency Month', focus:'กำไรสม่ำเสมอ 4 สัปดาห์ติด', targets:['ทุกสัปดาห์ Net R > 0','Plan Adherence ≥80%'], bossLevel:40, boss:'4 สัปดาห์กำไรติด โดย DD สัปดาห์ ≤ -3R', reward:'+20 Coins • ปลดล็อก Shield Loss', dailyText:['Pre-Plan: ขอบเขตเวลาเทรด','SL/TP: ไม่เกิน 2 เทรด/วัน','Journal: บันทึกคุณภาพการตัดสินใจ']},
+      {range:[41,50], title:'Advanced Entries', focus:'EMA20/50/200 + Fibo + Trendline', targets:['ตัวอย่าง 15 ดีลพร้อมเหตุผล RR ชัดเจน'], bossLevel:50, boss:'≥ +15R ใน 40 ดีล & ≤2 ดีล/วันเฉลี่ย', reward:'Badge: Halfway Hero • Cosmetic (Silver)', dailyText:['Pre-Plan: Confluence 2 อย่าง','SL/TP: Fibo/Structure Based','Journal: เหตุผลเข้า-ออกชัดเจน']},
+      {range:[51,60], title:'Drawdown Resilience', focus:'อยู่รอดช่วงผันผวน: Pause Rule/ลด Size', targets:['แพ้ 3 ดีลติด → พัก','วันถัดไป ลด size 50%'], bossLevel:60, boss:'Green Day 7 วันติด (Daily Net R > 0)', reward:'+25 Coins', dailyText:['Pre-Plan: Risk Control','SL/TP: เคารพ Cutoff','Journal: รีวิวอารมณ์/ทริกเกอร์']},
+      {range:[61,70], title:'Execution Constraints', focus:'กำหนดช่วงเวลา • ไม่ Overtrade • Cutoff -2R/วัน', targets:['50 ดีลภายใต้เวลาที่กำหนด','≤2 ดีล/วัน ≥80%'], bossLevel:70, boss:'Winrate ≥55% ใน 50 ดีลล่าสุด & RR≥1:2', reward:'Badge: Operator', dailyText:['Pre-Plan: Session Plan','SL/TP: Max 2 Trades/Day','Journal: KPI รายวัน']},
+      {range:[71,80], title:'Multi-timeframe Confluence', focus:'ซิงก์ TF ใหญ่/กลาง/เล็ก ให้ลงตัว', targets:['12 เคส MTF Confluence'], bossLevel:80, boss:'+25R ใน 60 ดีล & Max DD ≤ -8R', reward:'+30 Coins • Cosmetic (Titanium)', dailyText:['Pre-Plan: HTF→LTF Alignment','SL/TP: จุดเข้าแคบ','Journal: ภาพ 2 TF']},
+      {range:[81,90], title:'Pro Consistency', focus:'ลดความแปรผัน • จำกัด 3 Setup • Trailing', targets:['3/4 สัปดาห์กำไร','Journal 20/20 ดีล'], bossLevel:90, boss:'เดือนนั้นทุกสัปดาห์กำไร (4/4)', reward:'Badge: Pro Trader', dailyText:['Pre-Plan: 3 Setup เท่านั้น','SL/TP: Trailing Logic','Journal: วัด Expectancy']},
+      {range:[91,100], title:'Mastery & Legacy', focus:'ระบบยั่งยืน • สอนได้ • Risk of Ruin', targets:['เขียน Playbook ส่วนตัว','Risk of Ruin ≤5%'], bossLevel:100, boss:'+50R ใน 90 วัน, Max DD ≤ -10R, Plan ≥90%', reward:'Badge: Legendary Trader • Cosmetic (Gold) • Title: The Legend', dailyText:['Pre-Plan: Playbook Mode','SL/TP: Uniform Sizing','Journal: สอนคนอื่นได้']},
+    ];
+
+    /********** Storage **********/
+    const ROOT_KEY='tradingGame_profiles_v4_3_7';
+    function loadRoot(){ const raw=localStorage.getItem(ROOT_KEY);
+      if(!raw){ const obj={active:'Default', profiles:{}}; obj.profiles['Default']=defaultState('Default'); saveRoot(obj); return obj; }
+      try{return JSON.parse(raw);}catch(e){ const obj={active:'Default', profiles:{}}; obj.profiles['Default']=defaultState('Default'); saveRoot(obj); return obj;}
+    }
+    function saveRoot(r){ localStorage.setItem(ROOT_KEY, JSON.stringify(r)); }
+    function saveProfile(){ root.profiles[root.active]=state; saveRoot(root); }
+    function defaultState(name=''){
+      const today=todayStr();
+      return { playerName:name, level:1, exp:0, expPerLevel:50, coins:0,
+        totalR:0, trades:[], tradeCount:0, wins:0, losses:0, streak:0,
+        dailyQuests:{date:today, items:[]},
+        weekly:{key:getWeekKey(), items:[
+          {id:'dd',label:'รักษา Drawdown ไม่เกิน -3R',xp:20,done:false,coins:2},
+          {id:'system',label:'เทรดตามระบบ ≥ 80%',xp:30,done:false,coins:2},
+        ]},
+        config:{xp:{pre:5,sltp:5,journal:10,med:5,ex:5}, disciplineMult:2},
+        badges:[], inventory:{skip:0,double:0,shield:0,reroll:0}, effects:{doubleUntil:0,shieldActive:false},
+        roadmap:{bossCleared:{}}, money:{history:[]},
+        energy:{score:60, sleep:{}, lastCalcDate:today},
+        healthLog:{meditation:[], exercise:[]}
+      };
+    }
+    let root=loadRoot(); let state=root.profiles[root.active] || defaultState('Default');
+
+    /********** Helpers **********/
+    function getBand(lv){ return BANDS.find(b=>lv>=b.range[0] && lv<=b.range[1]) || BANDS[BANDS.length-1]; }
+    function getStartOfWeekBkk(dUTC=parseYMD(todayStr())){ const day=(dUTC.getUTCDay()+6)%7; return addDaysUTC(dUTC,-day); }
+    function getWeekKey(){ const t=parseYMD(todayStr()); const y=t.getUTCFullYear(); const mon=getStartOfWeekBkk(t);
+      let first = new Date(Date.UTC(y,0,1)); const firstDay=(first.getUTCDay()+6)%7; const firstMon=addDaysUTC(first,-firstDay);
+      const diffDays=Math.floor((mon-firstMon)/86400000); const week=Math.floor(diffDays/7)+1; return y+'-W'+String(Math.max(1,week)).padStart(2,'0');
+    }
+    function ensureDailyByBand(){
+      const band=getBand(state.level); const names=band.dailyText; const xp=state.config.xp;
+      const items=[
+        {id:'pre',label:names[0],xp:xp.pre},{id:'sltp',label:names[1],xp:xp.sltp},{id:'journal',label:names[2],xp:xp.journal},
+        {id:'med',label:'Meditation ≥ 5 นาที',xp:xp.med},{id:'ex',label:'Exercise ≥ 20 นาที (สูงสุด 3 วันติด)',xp:xp.ex},
+      ];
+      state.dailyQuests.items = items.map(i=>{ const old=state.dailyQuests.items.find(x=>x.id===i.id)||{}; return {...i,done:!!old.done}; });
+    }
+    function isDoubleOn(){ return Date.now() < (state.effects.doubleUntil||0); }
+    function energyMultiplier(){ const e=state.energy.score||60; if(e<30) return 0.5; if(e>=70) return 1.2; return 1; }
+    function addExp(delta){
+      if(delta>0 && isDoubleOn()) delta=Math.round(delta*2);
+      const em=energyMultiplier(); if(delta>0) delta=Math.round(delta*em);
+      state.exp += delta; if(state.exp<0) state.exp=0;
+      while(state.exp >= state.expPerLevel){ state.exp -= state.expPerLevel; state.level++; state.coins+=5; pushBadgeLevels(); ensureDailyByBand(); }
+    }
+    function pushBadgeLevels(){ [['Level 5',5],['Level 10',10],['Level 50',50],['Level 100',100]].forEach(([b,th])=>{ if(state.level>=th && !state.badges.includes(b)) state.badges.push(b); }); }
+    function updateStatsFromTrades(){ state.tradeCount=state.trades.length; let wins=0,losses=0,totalR=0; for(const t of state.trades){ totalR+=t.r; if(t.r>0) wins++; else if(t.r<0) losses++; } state.totalR=+totalR.toFixed(2); state.wins=wins; state.losses=losses; }
+    function lastNDates(n){ const arr=[]; let cur=parseYMD(todayStr()); for(let i=n-1;i>=0;i--){ arr.push(formatYMDUTC(addDaysUTC(cur,-i))); } return arr; }
+    function requireRestToday(){ const t=todayStr(); const d1=formatYMDUTC(addDaysUTC(parseYMD(t),-3)), d2=formatYMDUTC(addDaysUTC(parseYMD(t),-2)), d3=formatYMDUTC(addDaysUTC(parseYMD(t),-1)); return state.healthLog.exercise.includes(d1)&&state.healthLog.exercise.includes(d2)&&state.healthLog.exercise.includes(d3); }
+    function energyRecalcToday(){ const t=todayStr(); const h=Number(state.energy.sleep[t]||0); let add=0; if(h>=7) add+=20; else if(h>=5) add+=10; if(state.healthLog.meditation.includes(t)) add+=10; if(state.healthLog.exercise.includes(t) && !requireRestToday()) add+=10; state.energy.score=Math.max(0,Math.min(100,(state.energy.score||60)+add)); }
+    function energyDailyDecay(){ state.energy.score=Math.max(0,(state.energy.score||60)-15); state.energy.lastCalcDate=todayStr(); }
+    function checkResetDaily(){ if(state.dailyQuests.date!==todayStr()){ const allDone=state.dailyQuests.items.every(i=>i.done); state.streak = allDone ? state.streak+1 : 0; state.dailyQuests.date=todayStr(); state.dailyQuests.items.forEach(i=>i.done=false); ensureDailyByBand(); energyDailyDecay(); } }
+    function checkResetWeekly(){ const wk=getWeekKey(); if(state.weekly.key!==wk){ state.weekly.key=wk; state.weekly.items.forEach(i=>i.done=false); } }
+    function calcWeeklyAdherence(){ const start=getStartOfWeekBkk(); const end=addDaysUTC(start,7);
+      let yes=0,total=0; for(const t of state.trades){ const d=parseYMD(t.date); if(d>=start && d<end){ total++; if(t.plan) yes++; } } return {yes,total,pct: total? Math.round(yes/total*100):0}; }
+
+    function sumRLastNTrades(n){ return state.trades.slice(-n).reduce((a,t)=>a+(t.r||0),0); }
+    function sumRLastNDays(n){ const from=parseYMD(formatYMDUTC(addDaysUTC(parseYMD(todayStr()),-(n-1)))); const map={}; for(const t of state.trades){ const d=parseYMD(t.date); if(d>=from){ map[t.date]=(map[t.date]||0)+t.r; } } return Object.values(map).reduce((a,b)=>a+b,0); }
+    function maxDrawdownLastNDays(n){ const days=lastNDates(n); const daily={}; for(const t of state.trades){ if(days.includes(t.date)){ daily[t.date]=(daily[t.date]||0)+t.r; } } let eq=0,peak=0,maxDD=0; for(const d of days){ eq+=(daily[d]||0); if(eq>peak) peak=eq; const dd=peak-eq; if(dd>maxDD) maxDD=dd; } return maxDD; }
+    function autoClearBossIfEligible(band){ const key=String(band.bossLevel); if(state.roadmap.bossCleared[key]) return; let ok=false;
+      if(band.bossLevel===10) ok = sumRLastNTrades(20) >= 5;
+      else if(band.bossLevel===20) ok = sumRLastNDays(30) >= 10 && maxDrawdownLastNDays(30) <= 6;
+      else if(band.bossLevel===80) ok = sumRLastNTrades(60) >= 25;
+      else if(band.bossLevel===100) ok = sumRLastNDays(90) >= 50;
+      if(ok){ state.roadmap.bossCleared[key]=true; state.coins+=10; const badge='Boss '+key+' Clear'; if(!state.badges.includes(badge)) state.badges.push(badge); }
+    }
+
+    /********** Render **********/
+    function renderAll(){
+      ensureDailyByBand();
+      renderHeader(); renderRoadmap(); renderDaily(); renderWeekly(); renderBadges();
+      renderTrades(); renderGraphs(); renderConfig(); renderInventory(); renderMoney(); renderEnergy();
+      // Health
+      document.getElementById('medStreak').textContent = meditationStreak();
+      document.getElementById('medMonth').textContent = countMeditationMonth();
+      document.getElementById('exMonth').textContent = countExerciseMonth();
+      document.getElementById('restAdvice').textContent = adviseRest();
+      ensureHealthBadges();
+      renderCalendar();
+      populateProfiles(); saveProfile();
+    }
+    function renderHeader(){
+      document.getElementById('level').textContent=state.level;
+      document.getElementById('expVal').textContent=Math.floor(state.exp);
+      document.getElementById('expCap').textContent=state.expPerLevel;
+      document.getElementById('coins').textContent=state.coins;
+      const pct=Math.min(100,Math.round((state.exp/state.expPerLevel)*100)); document.getElementById('expFill').style.width=pct+'%';
+      document.getElementById('totalR').textContent=state.totalR.toFixed(2);
+      document.getElementById('tradeCount').textContent=state.tradeCount;
+      const wr=state.tradeCount? Math.round(state.wins/state.tradeCount*100):0; document.getElementById('winRate').textContent=wr+'%';
+      const mult=state.dailyQuests.items.slice(0,3).every(i=>i.done)? state.config.disciplineMult:1; document.getElementById('mult').textContent=mult;
+      document.getElementById('streak').textContent=state.streak;
+    }
+    function renderRoadmap(){
+      const band=getBand(state.level); autoClearBossIfEligible(band);
+      document.getElementById('bandTitle').textContent=band.title;
+      document.getElementById('bandRange').textContent=band.range[0]+'–'+band.range[1];
+      document.getElementById('bandFocus').textContent=band.focus;
+      const ul=document.getElementById('bandTargets'); ul.innerHTML=''; band.targets.forEach(t=>{ const li=document.createElement('li'); li.textContent=t; ul.appendChild(li); });
+      document.getElementById('bossLabel').textContent='Level '+band.bossLevel; document.getElementById('bossDesc').textContent=band.boss; document.getElementById('bossReward').textContent=band.reward;
+      const next=BANDS[BANDS.findIndex(b=>b===band)+1]; document.getElementById('nextMilestone').textContent= next? ('Level '+next.range[0]+' – '+next.title) : 'Level 100 (Ultimate Goal)';
+      const key=String(band.bossLevel); const cleared=!!state.roadmap.bossCleared[key];
+      const markBtn=document.getElementById('markBoss'), unmarkBtn=document.getElementById('unmarkBoss'); markBtn.textContent = cleared? '✅ Boss Cleared':'☐ Mark Boss Cleared'; markBtn.disabled=cleared; unmarkBtn.disabled=!cleared;
+      markBtn.onclick=()=>{ if(state.roadmap.bossCleared[key]) return alert('คุณทำ Boss นี้ไปแล้ว'); state.roadmap.bossCleared[key]=true; state.coins+=10; const badge='Boss '+key+' Clear'; if(!state.badges.includes(badge)) state.badges.push(badge); renderAll(); };
+      unmarkBtn.onclick=()=>{ if(!state.roadmap.bossCleared[key]) return alert('ยังไม่ได้เคลียร์ Boss นี้'); delete state.roadmap.bossCleared[key]; renderAll(); };
+    }
+    function renderDaily(){
+      const wrap=document.getElementById('dailyList'); wrap.innerHTML='';
+      const mustRest=requireRestToday(); const today=todayStr();
+      state.dailyQuests.items.forEach(q=>{
+        const row=document.createElement('div'); row.className='row'; row.style.cssText='background:#141821;border:1px solid var(--border);border-radius:10px;padding:8px 10px';
+        let restNote=(q.id==='ex' && mustRest)? '<span class="pill" style="border-color:#ffd166;color:#ffd166">Rest Day</span>':'';
+        row.innerHTML=`<input type="checkbox" ${q.done?'checked':''} data-id="${q.id}" ${q.id==='ex'&&mustRest?'disabled':''}><span>${q.label}</span>${restNote}<span class="pill">+${q.xp} EXP</span>`;
+        const cb=row.querySelector('input');
+        cb.addEventListener('change',(e)=>{
+          const checked=e.target.checked; const item=state.dailyQuests.items.find(i=>i.id===q.id); const delta=Number(item.xp);
+          if(checked && !item.done){ addExp(delta); item.done=true; if(q.id==='ex'){ if(!state.healthLog.exercise.includes(today)) state.healthLog.exercise.push(today);} if(q.id==='med'){ if(!state.healthLog.meditation.includes(today)) state.healthLog.meditation.push(today);} }
+          else if(!checked && item.done){ addExp(-delta); item.done=false; if(q.id==='ex'){ state.healthLog.exercise = state.healthLog.exercise.filter(d=>d!==today);} if(q.id==='med'){ state.healthLog.meditation = state.healthLog.meditation.filter(d=>d!==today);} }
+          energyRecalcToday(); grantBadges(); renderAll();
+        });
+        wrap.appendChild(row);
+      });
+    }
+    function renderWeekly(){
+      const wrap=document.getElementById('weeklyList'); wrap.innerHTML='';
+      const adh=calcWeeklyAdherence(); document.getElementById('sysPct').textContent=adh.pct+'%'; document.getElementById('sysYes').textContent=adh.yes; document.getElementById('sysTotal').textContent=adh.total;
+      const mission=state.weekly.items.find(i=>i.id==='system'); if(mission){ const meets=adh.pct>=80; if(meets && !mission.done){ mission.done=true; addExp(mission.xp); state.coins+=mission.coins; } if(!meets && mission.done){ mission.done=false; addExp(-mission.xp); state.coins=Math.max(0,state.coins-mission.coins); } }
+      state.weekly.items.forEach(q=>{ const row=document.createElement('div'); row.className='row'; row.style.cssText='background:#141821;border:1px solid var(--border);border-radius:10px;padding:8px 10px';
+        row.innerHTML=`<input type="checkbox" ${q.done?'checked':''} data-id="${q.id}"><span>${q.label}</span><span class="pill">+${q.xp} EXP</span><span class="pill">+${q.coins} Coins</span>`;
+        row.querySelector('input').addEventListener('change',(e)=>{ const checked=e.target.checked; const item=state.weekly.items.find(i=>i.id===q.id); const delta=item.xp; if(checked && !item.done){ addExp(delta); item.done=true; state.coins+=item.coins; } else if(!checked && item.done){ addExp(-delta); item.done=false; state.coins=Math.max(0,state.coins-item.coins);} grantBadges(); renderAll(); });
+        wrap.appendChild(row);
+      });
+    }
+    function renderBadges(){ const wrap=document.getElementById('badges'); wrap.innerHTML=''; if(state.badges.length===0){ wrap.innerHTML='<span class="pill">ยังไม่มีเหรียญตรา</span>'; return;} for(const b of state.badges){ const el=document.createElement('span'); el.className='bchip'; el.textContent='🏅 '+b; wrap.appendChild(el);} }
+    function renderTrades(){ const tbody=document.getElementById('tradeTable'); tbody.innerHTML=''; state.trades.slice().reverse().forEach((t,idx)=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${state.trades.length-idx}</td><td>${t.date}</td><td class="right">${t.r.toFixed(2)}</td><td>${t.plan?'✔️':'—'}</td><td>${t.journal?'✔️':'—'}</td><td class="right">${t.expDelta>0?'+':''}${t.expDelta}</td><td>${t.note||''}</td>`; tbody.appendChild(tr); }); }
+    function dailyNetRMap(days){ const labels=lastNDates(days); const map={}; for(const t of state.trades){ if(labels.includes(t.date)) map[t.date]=(map[t.date]||0)+t.r; } return {labels, map}; }
+    function drawBar(id, labels, data){ const c=document.getElementById(id), ctx=c.getContext('2d'); c.width=c.clientWidth*2; c.height=c.clientHeight*2; ctx.scale(2,2); ctx.clearRect(0,0,c.clientWidth,c.clientHeight);
+      const pad=30; const zeroY=c.clientHeight-pad; const top=pad; const max=Math.max(1,Math.max(...data.map(v=>Math.abs(v)))); const barW=(c.clientWidth-pad*2)/labels.length;
+      ctx.strokeStyle='#2a3347'; ctx.beginPath(); ctx.moveTo(pad, top); ctx.lineTo(pad, zeroY); ctx.lineTo(c.clientWidth-pad/2, zeroY); ctx.stroke();
+      function y(v){ const range=(zeroY-top); return zeroY - (v/max)*(range/1.2); }
+      for(let i=0;i<data.length;i++){ const x=pad+i*barW+2; const yv=y(data[i]), y0=y(0); const h=Math.abs(y0-yv); ctx.fillStyle=data[i]>=0?'#77f2b1':'#ff6b6b'; ctx.fillRect(x, Math.min(yv,y0), Math.max(2,barW-4), h); }
+      ctx.fillStyle='#9aa6bd'; ctx.font='10px sans-serif'; for(let i=0;i<labels.length;i+=5){ const x=pad+i*barW+barW/2; ctx.fillText(labels[i].slice(5), x-12, c.clientHeight-8); } ctx.fillText('Daily Net R', pad, 14);
+    }
+    function drawLine(id, labels, data){ const c=document.getElementById(id), ctx=c.getContext('2d'); c.width=c.clientWidth*2; c.height=c.clientHeight*2; ctx.scale(2,2); ctx.clearRect(0,0,c.clientWidth,c.clientHeight);
+      const pad=30; const left=pad, right=c.clientWidth-pad, top=pad, bottom=c.clientHeight-pad; const min=Math.min(...data,0), max=Math.max(...data,1);
+      function xf(i){ return left + (i/(labels.length-1))*(right-left); } function yf(v){ return bottom - ((v-min)/(max-min||1))*(bottom-top); }
+      ctx.strokeStyle='#2a3347'; ctx.beginPath(); ctx.moveTo(left, top); ctx.lineTo(left, bottom); ctx.lineTo(right, bottom); ctx.stroke();
+      ctx.strokeStyle='#6aa3ff'; ctx.lineWidth=2; ctx.beginPath(); for(let i=0;i<data.length;i++){ const x=xf(i), y=yf(data[i]); if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);} ctx.stroke();
+      ctx.fillStyle='#9aa6bd'; ctx.font='10px sans-serif'; for(let i=0;i<labels.length;i+=5){ const x=xf(i); ctx.fillText(labels[i].slice(5), x-12, c.clientHeight-8);} ctx.fillText('Cumulative R', left, 14);
+    }
+    function renderGraphs(){ const {labels,map}=dailyNetRMap(30); const data=labels.map(d=>+(map[d]||0).toFixed(2)); let eq=[]; let cum=0; for(const v of data){ cum+=v; eq.push(+cum.toFixed(2)); } drawBar('barDaily', labels, data); drawLine('lineEquity', labels, eq); }
+    function renderConfig(){ document.getElementById('expPerLevel').value=state.expPerLevel; document.getElementById('xpPre').value=state.config.xp.pre; document.getElementById('xpSLTP').value=state.config.xp.sltp; document.getElementById('xpJournal').value=state.config.xp.journal; document.getElementById('disciplineMult').value=state.config.disciplineMult; document.getElementById('playerName').value=state.playerName||''; }
+    function renderInventory(){ document.getElementById('coinVal').textContent=state.coins; document.getElementById('doubleStatus').textContent=isDoubleOn()?'ON':'OFF'; document.getElementById('shieldStatus').textContent=state.effects.shieldActive?'ON':'OFF'; ['skip','double','shield','reroll'].forEach(id=>{ const el=document.getElementById('qty-'+id); if(el) el.textContent=state.inventory[id]||0; }); }
+    function renderMoney(){ const wrap=document.getElementById('withdrawList'); wrap.innerHTML=''; if(state.money.history.length===0){ wrap.innerHTML='<div class="pill">ยังไม่มีประวัติ</div>'; return; } state.money.history.slice().reverse().forEach(it=>{ const d=document.createElement('div'); d.className='pill'; d.textContent=`${it.month}: ถอน ${fmt(it.withdraw)} (${it.pct}%) / เป้า ${fmt(it.target)}`; wrap.appendChild(d); }); function fmt(x){ return Number(x||0).toLocaleString('th-TH',{maximumFractionDigits:0}); } }
+    function renderEnergy(){ const e=Math.round(state.energy.score||60); document.getElementById('energyVal').textContent=e; const fill=document.getElementById('energyFill'); fill.style.width=Math.min(100,Math.max(0,e))+'%'; const hint=document.getElementById('energyHint'); if(e<30){ hint.textContent='ต่ำ (EXP x0.5)'; hint.style.color='#ff6b6b'; } else if(e>=70){ hint.textContent='สูง (EXP x1.2)'; hint.style.color='#9cff8f'; } else { hint.textContent='ปกติ'; hint.style.color='#cde3f6'; } }
+
+    /********** Health counters & calendar **********/
+    function dateAdd(dStr,delta){ return formatYMDUTC(addDaysUTC(parseYMD(dStr), delta)); }
+    function meditationStreak(){ const list=state.healthLog.meditation.slice().sort(); let s=0, cur=todayStr(); while(list.includes(cur)){ s++; cur=dateAdd(cur,-1);} return s; }
+    function countInMonth(arr){ const ym=todayStr().slice(0,7); return arr.filter(d=>d.startsWith(ym)).length; }
+    function countExerciseMonth(){ return countInMonth(state.healthLog.exercise); }
+    function countMeditationMonth(){ return countInMonth(state.healthLog.meditation); }
+    function adviseRest(){ if(requireRestToday()) return 'วันนี้ควรพัก (ครบ 3 วันติดแล้ว)'; const d1=dateAdd(todayStr(),-2), d2=dateAdd(todayStr(),-1); const streak = (state.healthLog.exercise.includes(d1) && state.healthLog.exercise.includes(d2))?2:(state.healthLog.exercise.includes(d2)?1:0); if(streak===2) return 'ถ้าออกวันนี้ครบ 3 วันติด → พรุ่งนี้พัก'; if(streak===1) return 'ออกได้อีก 2 วัน (แล้วค่อยพัก 1 วัน)'; return 'เริ่มต้นได้ ออกได้สูงสุด 3 วันติด'; }
+    function ensureHealthBadges(){ const medSt=meditationStreak(); if(medSt>=7 && !state.badges.includes('Healthy Trader')) state.badges.push('Healthy Trader'); const mMed=countMeditationMonth(); const mEx=countExerciseMonth(); if(mMed>=10 && !state.badges.includes('Mindful 10/mo')) state.badges.push('Mindful 10/mo'); if(mMed>=20 && !state.badges.includes('Mindful 20/mo')) state.badges.push('Mindful 20/mo'); if(mEx>=12 && !state.badges.includes('Exercise 12/mo')) state.badges.push('Exercise 12/mo'); if(mEx>=15 && !state.badges.includes('Strong Body 15/mo')) state.badges.push('Strong Body 15/mo'); const avgE=monthEnergyAverage(); if(avgE>=75 && !state.badges.includes('Balanced Month 75+')) state.badges.push('Balanced Month 75+'); }
+    function dayEnergyEstimate(d){ const base=60; const h=Number(state.energy.sleep[d]||0); let add=0; if(h>=7) add+=20; else if(h>=5) add+=10; if(state.healthLog.meditation.includes(d)) add+=10; const a=dateAdd(d,-3), b=dateAdd(d,-2), c=dateAdd(d,-1); const rest=state.healthLog.exercise.includes(a)&&state.healthLog.exercise.includes(b)&&state.healthLog.exercise.includes(c); if(state.healthLog.exercise.includes(d) && !rest) add+=10; return Math.max(0,Math.min(100,base+add)); }
+    function monthEnergyAverage(){ const t=parseYMD(todayStr()); const y=t.getUTCFullYear(), m=t.getUTCMonth(); const last=new Date(Date.UTC(y,m+1,0)).getUTCDate(); let sum=0; for(let d=1; d<=last; d++){ sum+=dayEnergyEstimate(formatYMDUTC(new Date(Date.UTC(y,m,d)))); } return Math.round(sum/last); }
+
+    function renderCalendar(){
+      const grid=document.getElementById('calGrid'); if(!grid) return; const title=document.getElementById('calTitle');
+      const t=parseYMD(todayStr()); const y=t.getUTCFullYear(); const m=t.getUTCMonth(); const monthName=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][m]; title.textContent=`Health Calendar — ${monthName} ${y+543}`;
+      const first=new Date(Date.UTC(y,m,1)); const last=new Date(Date.UTC(y,m+1,0)); grid.innerHTML='';
+      const firstIdx=(first.getUTCDay()+6)%7; for(let i=0;i<firstIdx;i++){ const e=document.createElement('div'); e.className='cal-cell'; e.style.visibility='hidden'; grid.appendChild(e); }
+      for(let d=1; d<=last.getUTCDate(); d++){ const dateUTC=new Date(Date.UTC(y,m,d)); const ymd=formatYMDUTC(dateUTC); const cell=document.createElement('div'); cell.className='cal-cell'; cell.innerHTML=`<div class="d">${d}</div><div class="dots"></div>`; const dots=cell.querySelector('.dots'); const med=state.healthLog.meditation.includes(ymd); const ex=state.healthLog.exercise.includes(ymd); const a=dateAdd(ymd,-3), b=dateAdd(ymd,-2), c=dateAdd(ymd,-1); const rest=state.healthLog.exercise.includes(a)&&state.healthLog.exercise.includes(b)&&state.healthLog.exercise.includes(c); if(med){ const el=document.createElement('div'); el.className='dot med'; dots.appendChild(el);} if(ex){ const el=document.createElement('div'); el.className='dot ex'; dots.appendChild(el);} if(rest){ const el=document.createElement('div'); el.className='dot rest'; dots.appendChild(el);} grid.appendChild(cell); }
+    }
+
+    /********** Events **********/
+    // Sleep
+    document.getElementById('saveSleep').addEventListener('click',()=>{ const h=Number(document.getElementById('sleepHours').value||0); if(isNaN(h)){ alert('กรอกชั่วโมงการนอนเป็นตัวเลข'); return; } state.energy.sleep[todayStr()]=h; energyRecalcToday(); renderAll(); });
+    document.getElementById('resetEnergyToday').addEventListener('click',()=>{ const t=todayStr(); delete state.energy.sleep[t]; state.energy.score=60; energyRecalcToday(); renderAll(); });
+
+    // Trade logger
+    document.getElementById('addTradeBtn').addEventListener('click',()=>{
+      const rVal=parseFloat(document.getElementById('rInput').value||''); if(isNaN(rVal)){ alert('กรุณากรอกค่า R เป็นตัวเลข เช่น 1.5 หรือ -0.8'); return; }
+      const plan=document.getElementById('followPlan').value==='yes'; const journal=document.getElementById('journaled').value==='yes'; const note=(document.getElementById('noteInput').value||'').trim();
+      let expDelta=0; if(rVal>0) expDelta=Math.round(rVal*2); else if(rVal<0){ if(state.effects.shieldActive){ expDelta=0; state.effects.shieldActive=false; } else expDelta=-Math.round(Math.abs(rVal)); }
+      const mult = state.dailyQuests.items.slice(0,3).every(i=>i.done) ? Number(state.config.disciplineMult) : 1; expDelta = Math.round(expDelta * mult);
+      addExp(expDelta);
+      const trade={date:todayStr(), r:+(+rVal).toFixed(2), plan, journal, note, expDelta}; state.trades.push(trade); updateStatsFromTrades(); renderTrades(); renderHeader(); renderGraphs(); saveProfile();
+      document.getElementById('rInput').value=''; document.getElementById('noteInput').value=''; console.log('Trade saved', trade);
+    });
+    document.getElementById('clearTrades').addEventListener('click',()=>{ if(!confirm('ลบดีลทั้งหมดจากตาราง?')) return; state.trades=[]; updateStatsFromTrades(); renderTrades(); renderHeader(); renderGraphs(); saveProfile(); });
+
+    // Weekly/Daily reset
+    document.getElementById('resetDaily').addEventListener('click',()=>{ state.dailyQuests.date=todayStr(); state.dailyQuests.items.forEach(i=>i.done=false); renderAll(); });
+    document.getElementById('resetWeekly').addEventListener('click',()=>{ state.weekly.key=getWeekKey(); state.weekly.items.forEach(i=>i.done=false); renderAll(); });
+
+    // Config save
+    document.getElementById('saveConfig').addEventListener('click',()=>{
+      state.expPerLevel = Number(document.getElementById('expPerLevel').value)||50;
+      state.config.xp.pre = Number(document.getElementById('xpPre').value)||5;
+      state.config.xp.sltp = Number(document.getElementById('xpSLTP').value)||5;
+      state.config.xp.journal = Number(document.getElementById('xpJournal').value)||10;
+      state.playerName = (document.getElementById('playerName').value||'').trim();
+      ensureDailyByBand(); renderAll();
+    });
+
+    // Shop
+    document.querySelectorAll('[data-buy]').forEach(btn=>btn.addEventListener('click',()=>{ const id=btn.getAttribute('data-buy'); const price={skip:3,double:5,shield:4,reroll:2}[id]; if(state.coins<price){ alert('Coins ไม่พอ'); return; } state.coins-=price; state.inventory[id]=(state.inventory[id]||0)+1; renderInventory(); }));
+    document.querySelectorAll('[data-use]').forEach(btn=>btn.addEventListener('click',()=>{ const id=btn.getAttribute('data-use'); if((state.inventory[id]||0)<=0){ alert('ไม่มีไอเท็มนี้'); return; } if(id==='skip'){ state.skipDayUsed=true; } if(id==='double'){ state.effects.doubleUntil=Date.now()+24*60*60*1000; } if(id==='shield'){ state.effects.shieldActive=true; } if(id==='reroll'){ state.weekly.key=getWeekKey(); state.weekly.items.forEach(i=>i.done=false); } state.inventory[id]-=1; renderInventory(); }));
+
+    // Export / Import / Reset
+    document.getElementById('exportBtn').addEventListener('click',()=>{ const blob=new Blob([JSON.stringify(root,null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='trading_game_profiles_v4_3_7.json'; a.click(); URL.revokeObjectURL(url); });
+    const fileInput=document.getElementById('fileInput'); document.getElementById('importBtn').addEventListener('click',()=>fileInput.click());
+    fileInput.addEventListener('change',(e)=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=(ev)=>{ try{ root=JSON.parse(ev.target.result); state=root.profiles[root.active]; renderAll(); }catch(err){ alert('ไฟล์ไม่ถูกต้อง'); } }; r.readAsText(f); e.target.value=''; });
+    document.getElementById('hardResetBtn').addEventListener('click',()=>{ if(!confirm('รีเซ็ตข้อมูลทั้งหมดทุกโปรไฟล์?')) return; localStorage.removeItem(ROOT_KEY); root=loadRoot(); state=root.profiles[root.active]; renderAll(); });
+    document.getElementById('clearStorageBtn').addEventListener('click',()=>{ if(!confirm('ล้าง localStorage ทั้งหมดสำหรับหน้านี้?')) return; localStorage.clear(); alert('ล้าง localStorage แล้ว โปรดรีเฟรชหน้า'); });
+
+    // Profiles
+    function populateProfiles(){ const sel=document.getElementById('profileSelect'); sel.innerHTML=''; for(const name of Object.keys(root.profiles)){ const opt=document.createElement('option'); opt.value=name; opt.textContent=name; if(name===root.active) opt.selected=true; sel.appendChild(opt);} }
+    document.getElementById('addProfileBtn').addEventListener('click',()=>{ const name=prompt('ชื่อโปรไฟล์ใหม่'); if(!name) return; if(root.profiles[name]) return alert('มีชื่อนี้แล้ว'); root.profiles[name]=defaultState(name); root.active=name; state=root.profiles[name]; renderAll(); });
+    document.getElementById('delProfileBtn').addEventListener('click',()=>{ const name=root.active; if(!confirm('ลบโปรไฟล์ '+name+' ?')) return; delete root.profiles[name]; const keys=Object.keys(root.profiles); if(keys.length===0){ root.profiles['Default']=defaultState('Default'); root.active='Default'; } else { root.active=keys[0]; } state=root.profiles[root.active]; renderAll(); });
+    document.getElementById('profileSelect').addEventListener('change',(e)=>{ const name=e.target.value; root.active=name; state=root.profiles[name]; renderAll(); });
+
+    // Money withdraw
+    document.getElementById('confirmWithdraw').addEventListener('click',()=>{
+      const target=Number(document.getElementById('targetTHB').value||0);
+      const pct=Number(document.getElementById('withdrawPct').value||0);
+      const amt=Number(document.getElementById('withdrawTHB').value||0);
+      if(amt<=0) return alert('ระบุยอดที่ถอน');
+      state.coins+=5;
+      if(!state.badges.includes('Pay Yourself')) state.badges.push('Pay Yourself');
+      const avgE=monthEnergyAverage(); let bonus='';
+      if(avgE>=70){ addExp(50); bonus=' + โบนัส EXP +50 (พลังงานเฉลี่ยเดือน ≥70)'; }
+      state.money.history.push({month: todayStr().slice(0,7), target: target, pct: pct, withdraw: amt, ts: Date.now()});
+      renderAll();
+      alert('บันทึกการถอนเรียบร้อย (+5 Coins, Badge: Pay Yourself)'+bonus);
+      document.getElementById('withdrawTHB').value='';
+    });
+
+    // Badges aggregate
+    function grantBadges(){ pushBadgeLevels(); }
+
+    // Init
+    checkResetDaily(); checkResetWeekly(); updateStatsFromTrades(); ensureDailyByBand(); pushBadgeLevels(); renderAll();
+    setInterval(()=>{ renderEnergy(); }, 5000);
+    setInterval(()=>{ checkResetDaily(); checkResetWeekly(); }, 60000);
+  </script>
+</body>
+</html>
